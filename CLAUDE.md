@@ -30,6 +30,7 @@ Add a helper to `src/printlab/` only once a second part needs it.
 ## Design rules
 
 - Material: PETG or ASA. PLA softens at about 55 °C.
+- Filament on hand: OVERTURE High Speed PETG, 1.75 mm, Transparent (TDS V5.2). Treat 60 °C as its limit; data in `docs/research/overture-hs-petg.md`.
 - Minimum wall 1.2 mm for load-bearing parts.
 - Use the least filament that keeps full strength: remove material only where no load runs, and orient parts to print without supports.
 - Orient snap-fit beams so they bend within the layer plane, never across layer lines.
