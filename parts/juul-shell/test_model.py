@@ -57,13 +57,76 @@ def test_open_at_both_ends():
 
 
 @pytest.mark.parametrize("z", [BODY_Z, POD_Z])
-def test_inside_is_the_same_all_the_way_up(z):
+def test_inside_is_the_fit_size_in_body_and_pod_sections(z):
     # just inside the cavity is empty, just inside the wall is solid
     x = INNER_X / 2 - 0.5  # clear of the notch
     assert not solid_at(x, INNER_Y / 2 - 0.05, z)
     assert solid_at(x, INNER_Y / 2 + 0.05, z)
     assert not solid_at(INNER_X / 2 - 0.05, INNER_Y / 2 - 1, z)
     assert solid_at(INNER_X / 2 + 0.05, INNER_Y / 2 - 1, z)
+
+
+def test_seal_band_squeezes_the_rubber_seal():
+    # patent US10709173B2: seal top 15.2 mm below the rim, about 3.5 mm tall; caliper: seal 14.0 x 6.0
+    z = P.height - 17.5
+    assert not solid_at(13.9 / 2 - 0.03, 0, z)
+    assert solid_at(13.9 / 2 + 0.03, 0, z)
+    assert not solid_at(0, 5.9 / 2 - 0.03, z)
+    assert solid_at(0, 5.9 / 2 + 0.03, z)
+
+
+def test_seal_band_stays_below_the_pod():
+    # patent: the pod goes in 14.7 mm; above that the 14.2 x 6.2 pod fit is unchanged
+    z = P.height - 14.75
+    assert not solid_at(INNER_X / 2 - 0.05, 0, z)
+    assert not solid_at(0, INNER_Y / 2 - 0.05, z)
+
+
+def test_bottom_fits_the_charging_cradle():
+    # dock design patent RE47994, scaled: cradle floor about 15.1 x 6.9, 2.5 to 3.7 deep
+    z = 2.0
+    assert not solid_at(15.0 / 2 + 0.03, 0, z)
+    assert not solid_at(0, 6.8 / 2 + 0.03, z)
+    assert solid_at(15.0 / 2 - 0.03, 0, z)
+    assert solid_at(0, 6.8 / 2 - 0.03, z)
+
+
+def test_bottom_still_clears_the_internals():
+    # caliper: internals 13.71 x 5.60
+    z = 2.0
+    assert not solid_at(13.8 / 2 - 0.03, 0, z)
+    assert not solid_at(0, 5.7 / 2 - 0.03, z)
+    assert solid_at(13.8 / 2 + 0.03, 0, z)
+    assert solid_at(0, 5.7 / 2 + 0.03, z)
+
+
+def test_inner_rim_is_chamfered():
+    # the V notch is the rim; no sharp lip or loose string where the pod's air inlet starts
+    notch_bottom = P.height - P.notch_depth
+    y = INNER_Y / 2 + 0.05
+    assert not solid_at(0, y, notch_bottom - 0.05)
+    assert solid_at(0, y, notch_bottom - 0.4)
+    assert solid_at(0, INNER_Y / 2 + P.pod_wall - 0.05, notch_bottom - 0.05)  # outside edge kept
+
+
+def test_bottom_opening_is_chamfered():
+    # the first layer spreads; a lead-in stops it pinching the internals
+    assert not solid_at(13.8 / 2 + 0.15, 0, 0.05)
+    assert solid_at(13.8 / 2 + 0.15, 0, 0.6)
+
+
+def test_seal_band_has_a_lead_in_from_below():
+    # the seal slides up from the bottom; a 45 degree entry instead of a step
+    band_bottom = P.height - P.seal_band_from_top - P.seal_band_length
+    assert not solid_at(13.9 / 2 + 0.03, 0, band_bottom + 0.02)
+    assert solid_at(13.9 / 2 + 0.03, 0, band_bottom + 0.3)
+
+
+@pytest.mark.parametrize("side", [1, -1])
+def test_notch_bottom_corners_are_rounded(side):
+    # Overture HS PETG: notched Charpy 4.85 kJ/m^2, so a sharp inside corner starts cracks
+    y = INNER_Y / 2 + P.pod_wall / 2
+    assert solid_at(side * P.notch_flat / 2, y, P.height - P.notch_depth + 0.02)
 
 
 def test_thin_section_ends_at_the_notch_bottom():
@@ -112,7 +175,10 @@ def test_bump_tips_keep_the_gap_that_held_the_pod(side):
 
 
 @pytest.mark.parametrize("factor", [0.9, 1.1])
-@pytest.mark.parametrize("field", ["wall", "pod_wall", "pod_length", "taper_length", "bump_from_top"])
+@pytest.mark.parametrize(
+    "field",
+    ["wall", "pod_wall", "pod_length", "taper_length", "bump_from_top", "seal_band_length", "dock_slope", "notch_radius"],
+)
 def test_survives_plus_minus_ten_percent(field, factor):
     nudged = replace(P, **{field: getattr(P, field) * factor})
     assert check_part(model.build(nudged)).ok

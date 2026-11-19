@@ -35,6 +35,11 @@ def piece_params(p: Params, offset: float):
         inner_depth=p.base_depth + offset,
         clearance=0.0,
         bump_tip_gap=width - 2 * p.bump,
+        # frozen as printed: none of the shell's later features
+        seal_band_length=0.0,
+        dock_length=0.0,
+        rim_chamfer=0.0,
+        notch_radius=0.0,
     )
 
 
