@@ -17,6 +17,12 @@ def test_hole_diameters_reports_through_holes_only():
     assert hole_diameters(plate + peg) == [3.4, 4.2]
 
 
+def test_hole_diameters_reads_a_partly_cut_bore():
+    # A bore opened into a C (a trimmed surface) is still a hole of the same diameter.
+    open_bore = plate_with_holes(4.0) - Pos(-20 - 5, 0, 0) * Box(10, 2, 5)
+    assert hole_diameters(open_bore) == [4.0]
+
+
 def test_clean_part_passes():
     report = check_part(plate_with_holes(3.4))
     assert report.ok, report.problems

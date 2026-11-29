@@ -62,6 +62,74 @@ _Avoid_: Travel, throw
 The first print: collar samples at three bores each, so the bores are chosen by feel before anything else is printed.
 _Avoid_: Test print, gauge
 
+**Fit slice**:
+A thin printed section of a part, cut where it meets a machine or the table, printed to check fit before the whole part.
+_Avoid_: Test slice, test piece
+
 **Lever strip**:
 The second print: three small clamps built at the chosen bores, one per stroke, so the stroke is chosen on the real cart and battery.
 _Avoid_: Stroke test
+
+### Sticker bench
+
+**Sheet**:
+A printed Letter-size sheet of sticker vinyl, from the printer until it is laminated.
+_Avoid_: Page, print
+
+**Print face**:
+The printed side of a sheet. The other side is its **back**.
+_Avoid_: Front, top
+
+**Rack**:
+The pair of combs that holds sheets upright, apart, while they dry.
+_Avoid_: Stand, holder
+
+**Comb**:
+One of the rack's two identical blocks, with a row of slots.
+_Avoid_: Block, half
+
+**Slot**:
+The channel in a comb that one sheet stands in.
+_Avoid_: Groove, gap
+
+**Lean**:
+The angle every slot tilts from vertical, so each sheet rests on its back, parallel to its neighbours.
+_Avoid_: Tilt, slant
+
+**Jig**:
+The L-shaped stop on the laminator's feed table that every sheet is pushed against, so it feeds square to the rollers.
+_Avoid_: Guide, fence, corner
+
+**Jaw**:
+A small hook that a screw draws up under the feed table's front edge, holding the jig in place.
+_Avoid_: Clip, lip, grip
+
+### Checking and printing
+
+**Blocker**:
+A check result that fails the build, such as a wall under the minimum or an overhang the part did not declare.
+_Avoid_: Error, failure
+
+**Warning**:
+A check result reported but not failing the build.
+_Avoid_: Notice
+
+**Inspection sheet**:
+The set of rendered views of a part, from every side, that the user and agent look at before printing.
+_Avoid_: Preview, render
+
+**Fit record**:
+The one list of clearances every part uses, each value on the diameter and marked as a default or as proven by a named print.
+_Avoid_: Clearance table, tolerances
+
+**Proven value**:
+A fit-record value confirmed by a named test print; any other value is a default.
+_Avoid_: Measured, calibrated
+
+**Sliced file**:
+A part sliced by printlab with Bambu's own printer settings and the user's filament preset, ready for the user to send to the printer.
+_Avoid_: G-code, project file, 3MF
+
+**Slice check**:
+A slice made only to learn a part's grams, time and where supports land; the sliced output is discarded.
+_Avoid_: Test slice, dry run

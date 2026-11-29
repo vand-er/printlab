@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cradle looks (prototype)</title>
+<style>
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: #f4f5f7; color: #1d2330; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 110px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .tag { color: #b3261e; font-weight: 600; font-size: 12px; letter-spacing: .05em; }
+  .iso { width: 100%; background: #fff; border-radius: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .row img { width: 100%; background: #fff; border-radius: 8px; }
+  table { border-collapse: collapse; margin-top: 14px; background: #fff; border-radius: 8px; }
+  td { padding: 5px 12px; border-bottom: 1px solid #e5e7eb; }
+  .bad { color: #b3261e; font-weight: 600; }
+  .bar { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px;
+         align-items: center; background: #111; color: #fff; padding: 8px 14px; border-radius: 999px;
+         box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  .bar button { background: #333; color: #fff; border: 0; border-radius: 999px; width: 36px; height: 36px;
+                font-size: 18px; cursor: pointer; }
+  .bar span { min-width: 120px; text-align: center; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <div class="tag">PROTOTYPE · THROWAWAY</div>
+  <h1 id="title"></h1>
+  <ul id="notes"></ul>
+  <img class="iso" id="iso" alt="iso view">
+  <div class="row"><img id="side" alt="side view"><img id="end" alt="end view"></div>
+  <table id="state"></table>
+</main>
+<div class="bar">
+  <button id="prev" aria-label="previous">&larr;</button>
+  <span id="label"></span>
+  <button id="next" aria-label="next">&rarr;</button>
+</div>
+<script>
+  const DATA = __DATA__;
+  const keys = Object.keys(DATA);
+  function current() {
+    const v = new URLSearchParams(location.search).get("variant");
+    return keys.includes(v) ? v : keys[0];
+  }
+  function show(key) {
+    const d = DATA[key];
+    history.replaceState(null, "", "?variant=" + key);
+    document.getElementById("title").textContent = key + " · " + d.name;
+    document.getElementById("label").textContent = key + " (" + d.name + ")";
+    document.getElementById("notes").innerHTML = d.notes.map(n => "<li>" + n + "</li>").join("");
+    for (const v of ["iso", "side", "end"]) document.getElementById(v).src = key + "-" + v + ".png";
+    document.getElementById("state").innerHTML = Object.entries(d)
+      .filter(([k]) => !["name", "notes"].includes(k))
+      .map(([k, v]) => {
+        const bad = v === false || (k === "overhang faces" && v > 0);
+        return "<tr><td>" + k + "</td><td class='" + (bad ? "bad" : "") + "'>" + v + "</td></tr>";
+      }).join("");
+  }
+  function step(n) { show(keys[(keys.indexOf(current()) + n + keys.length) % keys.length]); }
+  document.getElementById("prev").onclick = () => step(-1);
+  document.getElementById("next").onclick = () => step(1);
+  addEventListener("keydown", e => {
+    if (e.target.closest("input, textarea, [contenteditable]")) return;
+    if (e.key === "ArrowLeft") step(-1);
+    if (e.key === "ArrowRight") step(1);
+  });
+  show(current());
+</script>
+</body>
+</html>
