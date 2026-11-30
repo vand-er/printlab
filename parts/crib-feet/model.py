@@ -1,4 +1,4 @@
-"""Crib foot: a leg glued under a baby-cradle corner post, with a snap-off guide sleeve.
+"""Crib foot: a leg glued under a baby-cradle corner post, with a snap-off sleeve.
 
 Print four. Glue face up. The C-shaped sleeve rises past the glue face to locate the post,
 then snaps off at three tabs on the bed. Its open side faces the crib's centre, past the walls.

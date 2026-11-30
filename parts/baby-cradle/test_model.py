@@ -56,7 +56,7 @@ def test_uses_under_60_g_of_pla():
 
 # Natasha squish baby (docs/research/natasha-squish-baby.md): about 13 cm long, assumed 5 cm tall lying.
 PILLOW_TOP = model.Params().floor + PILLOW[2]
-RAIL_ABOVE_PILLOW = 25.0  # mm, at least; toy scale keeps the baby's body inside the bars
+WALL_TOP_ABOVE_PILLOW = 25.0  # mm, at least; toy scale keeps the baby's body inside the bars
 SIDE_WALL_Y = PILLOW[1] / 2 + 0.5 + 0.43  # mid-thickness of the long wall
 BAND = (120, 0.4, 4)  # mm, a thin slab through the long wall
 
@@ -71,13 +71,13 @@ def _wall_fill(z: float) -> float:
     return _solid_in((0, SIDE_WALL_Y, z), BAND) / (BAND[0] * BAND[1] * BAND[2])
 
 
-def test_rail_rises_well_above_the_pillow():
-    assert _wall_fill(PILLOW_TOP + RAIL_ABOVE_PILLOW + 2) > 0.95
+def test_wall_top_rises_well_above_the_pillow():
+    assert _wall_fill(PILLOW_TOP + WALL_TOP_ABOVE_PILLOW + 2) > 0.95
 
 
-def test_corner_posts_stand_above_the_rail():
+def test_corner_posts_stand_above_the_wall_top():
     x, y = PILLOW[0] / 2 + 3, PILLOW[1] / 2 + 3
-    z = PILLOW_TOP + RAIL_ABOVE_PILLOW + 12
+    z = PILLOW_TOP + WALL_TOP_ABOVE_PILLOW + 12
     for sx in (-1, 1):
         for sy in (-1, 1):
             assert _solid_in((sx * x, sy * y, z), (2, 2, 2)) > 0

@@ -21,4 +21,4 @@ All links are pinned to the commit that was reviewed.
 - [build123d-mcp.md](build123d-mcp.md): our CAD engine
 - [3dp-mcp-server.md](3dp-mcp-server.md): mostly a list of things not to trust
 - [print-studio.md](print-studio.md): printability checks, inspection views and a fit record to take; reviewed 2026-11-20 without running it
-- [sticker-bench-models.md](sticker-bench-models.md): free models for the sticker bench parts, licences and numbers checked 2026-11-29 (Printables pages blocked)
+- [sticker-bench-models.md](sticker-bench-models.md): free models for the sticker bench parts, licences and numbers checked 2026-11-29

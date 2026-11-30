@@ -71,5 +71,6 @@ def build(p: Params = Params()) -> Part:
         for sy in (-1, 1):
             at = Pos(sx * (inner_x / 2 + offset), sy * (inner_y / 2 + offset), 0)
             body += at * Cylinder(p.post_radius, p.post_height, align=bottom)
-            body += at * Pos(0, 0, p.post_height) * Cone(p.post_radius, p.finial_tip_radius, p.finial_height, align=bottom)
+            finial = Cone(p.post_radius, p.finial_tip_radius, p.finial_height, align=bottom)
+            body += at * Pos(0, 0, p.post_height) * finial
     return body

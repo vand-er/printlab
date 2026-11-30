@@ -2,11 +2,22 @@
 
 from dataclasses import dataclass, field
 
-from build123d import GeomType, Part
+from build123d import GeomType, Part, Pos
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 
 # Bambu Lab X1C build volume in mm (X, Y, Z). Bambu Studio caps Z at about 250.
 X1C_BUILD_VOLUME = (256.0, 256.0, 250.0)
+
+# Numerical slack in mm, so a gap modelled exactly at its clearance passes. OpenCascade's
+# distance next to a chamfer comes out up to about 3e-5 mm short.
+FIT_TOLERANCE = 1e-4
+
+# How far past its clearance a fit may be loose, in mm, before it rattles.
+RATTLE_DELTA = 0.05
+
+# Two bodies that move against each other, by name: fitted at the part's gap, or at their own
+# clearance as a third element, where None checks only that they don't overlap.
+FitPair = tuple[str, str] | tuple[str, str, float | None]
 
 
 @dataclass
@@ -34,6 +45,36 @@ def check_part(part: Part) -> Report:
             report.problems.append(
                 f"{axis} extent {extent:.1f} mm exceeds X1C build volume ({limit:.0f} mm)"
             )
+
+    return report
+
+
+def check_fit(a: Part, b: Part, clearance: float) -> Report:
+    """Check how two parts meet, as modelled: no overlap, a gap of at least
+    `clearance`, and no rattle (b shifted toward a by clearance + RATTLE_DELTA
+    must collide)."""
+    report = Report()
+
+    overlap_volume = sum(s.volume for s in (a & b).solids())
+    if overlap_volume > 0:
+        report.problems.append(f"parts overlap by {overlap_volume:.3f} mm³")
+        return report
+
+    gap, point_a, point_b = a.distance_to_with_closest_points(b)
+    if gap < clearance - FIT_TOLERANCE:
+        report.problems.append(f"gap {gap:.3f} mm is under the {clearance:.3f} mm clearance")
+        return report
+
+    # Rattle test: shift b by clearance + delta toward a; a snug fit must collide.
+    toward_a = (point_a - point_b).normalized()
+    shifted = Pos(toward_a * (clearance + RATTLE_DELTA)) * b
+    # Distance, not the boolean: OCC's intersection can miss a real overlap without raising,
+    # on near-coincident faces.
+    if a.distance_to(shifted) > FIT_TOLERANCE:
+        report.problems.append(
+            f"rattle: gap {gap:.3f} mm is looser than the {clearance:.3f} mm clearance"
+            f" + {RATTLE_DELTA} mm"
+        )
 
     return report
 

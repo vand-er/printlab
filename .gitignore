@@ -3,6 +3,10 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .coverage
+.ruff_cache/
+.claude/worktrees/
 handoff-print-lab.md
 transcript-full.md
 internet/
+# Sliced files (ADR 0004): rebuilt with printlab build <part> --slice, never committed.
+parts/*/out/*.gcode.3mf

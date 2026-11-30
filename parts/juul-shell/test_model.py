@@ -177,7 +177,10 @@ def test_bump_tips_keep_the_gap_that_held_the_pod(side):
 @pytest.mark.parametrize("factor", [0.9, 1.1])
 @pytest.mark.parametrize(
     "field",
-    ["wall", "pod_wall", "pod_length", "taper_length", "bump_from_top", "seal_band_length", "dock_slope", "notch_radius"],
+    [
+        "wall", "pod_wall", "pod_length", "taper_length",
+        "bump_from_top", "seal_band_length", "dock_slope", "notch_radius",
+    ],
 )
 def test_survives_plus_minus_ten_percent(field, factor):
     nudged = replace(P, **{field: getattr(P, field) * factor})

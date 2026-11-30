@@ -6,7 +6,7 @@
 4. **Plate:** Textured PEI. On smooth PEI, use glue stick so PETG doesn't tear the sheet.
 5. **Orientation:** upright, the narrow dock end on the plate. No supports.
 6. **Print dialog:** bed leveling on; timelapse off.
-7. **Slicer preview check:** the 0.4 mm top walls show as one line, not a gap.
+7. **Slicer toolpath check:** the 0.4 mm top walls show as one line, not a gap.
 
 **After printing:**
 - Cut the brim flush with the bottom. A leftover lip stops it sitting in the charging cradle.
@@ -15,3 +15,10 @@
 Expect about 6 g and 30 to 45 minutes (estimated from the model; Bambu Studio shows the real time once sliced).
 
 For clarity, 0.2 mm layers beat 0.1 mm (`docs/research/overture-hs-petg.md`), so `superclear` is not the clearer choice.
+
+```slice
+process: fastclear
+filament: Overture PETG transparent @Bambu Lab X1 Carbon 0.4 nozzle
+plate: Textured PEI Plate
+stl: out/juul-shell.stl
+```

@@ -19,3 +19,10 @@ Expect about 6 g for all four and roughly 15 minutes (estimated; parts this smal
 2. Put one small drop of superglue in the middle of the glue face only. Glue near the edge can wick into the sleeve and bond it to the post.
 3. Slide it on, press, hold 30 seconds. Do all four with the crib upside down on a flat table so the feet end level.
 4. After 10 minutes, twist each sleeve outward to snap its three tabs, then trim any nub at the foot's bottom edge with a knife.
+
+```slice
+process: PLA fast tub
+filament: Bambu PLA Basic @BBL X1C
+plate: Textured PEI Plate
+stl: out/crib-feet.stl
+```

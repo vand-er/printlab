@@ -39,25 +39,25 @@ def test_finds_four_posts():
     assert len(_posts()) == 4
 
 
-def test_foot_and_guide_do_not_hit_the_crib():
+def test_foot_and_sleeve_do_not_hit_the_crib():
     for at, _ in _posts():
         assert _shared(_foot_under(at), crib) < 1e-6
 
 
-def test_guide_clears_the_post_by_at_least_0_2_mm():
+def test_sleeve_clears_the_post_by_at_least_0_2_mm():
     # The crib's first layer spreads about 0.2 mm; the sleeve must still slide on.
     for at, r in _posts():
         swollen = Pos(at.X, at.Y, 0) * Cylinder(r + 0.2, 10, align=BOTTOM)
         assert _shared(_foot_under(at), swollen) < 1e-6
 
 
-def test_guide_locates_the_post_within_0_5_mm():
+def test_sleeve_locates_the_post_within_0_5_mm():
     for at, r in _posts():
         loose = Pos(at.X, at.Y, 1) * Cylinder(r + 0.5, 5, align=BOTTOM)
         assert _shared(_foot_under(at), loose) > 0
 
 
-def test_guide_snaps_off_through_under_2_mm2():
+def test_sleeve_snaps_off_through_under_2_mm2():
     # Everything crossing a thin shell just outside the leg is the joint that breaks.
     params = model.Params()
     r, t = params.post_radius + 0.05, 0.1

@@ -65,7 +65,7 @@ def variant_b() -> Part:
     slat = [(-slat_w / 2, z0), (slat_w / 2, z0), (slat_w / 2, z1), (0, apex), (-slat_w / 2, z1)]
     body = tub(height)
 
-    for along, plane_at, span in (("x", "y", LO), ("y", "x", WO)):
+    for along, _plane_at, span in (("x", "y", LO), ("y", "x", WO)):
         n = int((span - 16) // pitch)
         for i in range(n):
             c = (i - (n - 1) / 2) * pitch

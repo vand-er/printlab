@@ -3,7 +3,7 @@
 The internals slide in from the open bottom; the pod plugs into the open top,
 where a bump on each narrow side clicks it in place. The body has thicker walls;
 the pod section at the top tapers smoothly to thin walls, close to a stock JUUL.
-A V notch in both wide faces leaves room to grip the pod. A band below the pod
+A V notch in both wide faces leaves room to pinch the pod. A band below the pod
 squeezes the rubber seal, holding the internals and sealing the air path; the
 bottom narrows to sit in the charging cradle. Print upright, open bottom on the plate.
 
@@ -27,6 +27,11 @@ from build123d import (
     mirror,
     split,
 )
+
+# Selection slack in mm, for picking vertices and edges by coordinate; not dimensions.
+VERTEX_MATCH = 1e-6
+FACE_MATCH = 1e-3
+RIM_BELOW = 0.01
 
 
 @dataclass(frozen=True)
@@ -95,7 +100,7 @@ def build(p: Params = Params()) -> Part:
         dix, diy = p.dock_inner_width, p.dock_inner_depth
         shell -= frustum(0, dix + 2 * c, diy + 2 * c, c, dix, diy)
 
-    # Seal band: a ring inside the cavity that grips the rubber seal atop the internals
+    # Seal band: a ring inside the cavity that holds the rubber seal atop the internals
     if p.seal_band_length:
         band_z = p.height - p.seal_band_from_top - p.seal_band_length
         sx = p.inner_width - 2 * p.seal_squeeze
@@ -115,13 +120,13 @@ def build(p: Params = Params()) -> Part:
     )
     bottom = top - p.notch_depth
     if p.notch_radius:
-        notch = fillet(notch.vertices().filter_by(lambda v: abs(v.Y - bottom) < 1e-6), p.notch_radius)
+        notch = fillet(notch.vertices().filter_by(lambda v: abs(v.Y - bottom) < VERTEX_MATCH), p.notch_radius)
     shell -= extrude(Plane.XZ * notch, amount=iy + 2 * p.wall, both=True)
 
     # Chamfer the inner edge along the notch: the pod's air inlet starts here
     def on_rim(e):
-        on_inner_face = abs(abs(e.center().Y) - iy / 2) < 1e-3
-        return on_inner_face and e.center().Z > p.height - p.notch_depth - 0.01
+        on_inner_face = abs(abs(e.center().Y) - iy / 2) < FACE_MATCH
+        return on_inner_face and e.center().Z > p.height - p.notch_depth - RIM_BELOW
     if p.rim_chamfer:
         shell = chamfer([e for e in shell.edges() if on_rim(e)], p.rim_chamfer)
 
