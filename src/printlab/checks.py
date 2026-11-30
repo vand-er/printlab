@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 
 from build123d import GeomType, Part, Pos
+from OCP.BRepAdaptor import BRepAdaptor_Surface
 
 # Bambu Lab X1C build volume in mm (X, Y, Z). Bambu Studio caps Z at about 250.
 X1C_BUILD_VOLUME = (256.0, 256.0, 250.0)
@@ -80,8 +81,9 @@ def check_fit(a: Part, b: Part, clearance: float) -> Report:
 
 def hole_diameters(part: Part, decimals: int = 3) -> list[float]:
     """Distinct diameters of the round holes in a part, smallest first."""
+    # BRepAdaptor reads the radius of trimmed cylinders too, where Face.radius gives None.
     holes = {
-        round(2 * face.radius, decimals)
+        round(2 * BRepAdaptor_Surface(face.wrapped).Cylinder().Radius(), decimals)
         for face in part.faces().filter_by(GeomType.CYLINDER)
         if face.is_circular_concave
     }

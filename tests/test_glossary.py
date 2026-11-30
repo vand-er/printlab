@@ -10,12 +10,13 @@ ROOT = Path(__file__).parent.parent
 
 # _Avoid_ words spec #10 itself uses in another sense: the Latch's hook arm, the collar's
 # ring wall, the brass base, joints between bodies.
-ALLOWED = {"arm", "ring", "base", "joint"}
+# "pod": the JUUL shell's own pod, a different product from the Cart.
+ALLOWED = {"arm", "ring", "base", "joint", "pod"}
 # Pipeline modules name rendering and files, not the domain.
 # _Avoid_ words prose uses in another sense: the kernel's modelling tolerances, the hole-gauge
 # part's name, the pod's glass tank.
 PROSE_ALLOWED = {"tolerances", "gauge", "tank"}
-NOT_DOMAIN = {"checks.py", "export.py", "cli.py", "nudge.py", "parts.py", "font.py"}
+NOT_DOMAIN = {"checks.py", "export.py", "cli.py", "nudge.py", "parts.py", "font.py", "render.py"}
 
 
 def avoided_terms() -> set[tuple[str, ...]]:

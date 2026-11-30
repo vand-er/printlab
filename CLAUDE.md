@@ -24,6 +24,7 @@ src/printlab/collar.py        CollarParams, Pose; hinge, Latch, Battery and Cart
 src/printlab/strip.py         LabelParams, StripParams; sample strips: Cradle stubs in a row on a PETG strip, PLA labels
 src/printlab/clamp.py         ClampParams; Cradle, Lever, Link and linkage, shared by the Lever strip and Clamp
 src/printlab/font.py          text(): label glyphs from a font file CI has too
+src/printlab/render.py        render(): z-buffer flat-shaded mesh image, used by prototypes
 src/printlab/pinhole.py       teardrop(), lead_in(): roofed Pin holes and their lead-ins
 src/printlab/nudge.py         the ±10 % Params nudge: nudged(), and audit() across worker processes
 src/printlab/parts.py         part_names(), load_part(): find and import parts/<name>/model.py

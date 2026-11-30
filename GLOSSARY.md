@@ -74,6 +74,10 @@ _Avoid_: Travel, throw
 The first print: collar samples at three bores each, so the bores are chosen by feel before anything else is printed.
 _Avoid_: Test print, gauge
 
+**Fit slice**:
+A thin printed section of a part, cut where it meets a machine or the table, printed to check fit before the whole part.
+_Avoid_: Test slice, test piece
+
 **Lever strip**:
 The second print: three small clamps built at the chosen bores, one per stroke, so the stroke is chosen on the real cart and battery.
 _Avoid_: Stroke test
@@ -85,6 +89,40 @@ _Avoid_: Pin gauge
 **Gap strip**:
 Battery collar samples with print-in-place hinges at four gaps, to choose the smallest gap that turns and snaps.
 _Avoid_: Gap test
+
+### Sticker bench
+
+**Sheet**:
+A printed Letter-size sheet of sticker vinyl, from the printer until it is laminated.
+_Avoid_: Sticker page
+
+**Print face**:
+The printed side of a sheet. The other side is its **back**.
+_Avoid_: Image side
+
+**Rack**:
+The pair of combs that holds sheets upright, apart, while they dry.
+_Avoid_: Drying stand, sheet holder
+
+**Comb**:
+One of the rack's two identical blocks, with a row of slots.
+_Avoid_: Comb block, rack half
+
+**Slot**:
+The channel in a comb that one sheet stands in.
+_Avoid_: Groove
+
+**Lean**:
+The angle every slot tilts from vertical, so each sheet rests on its back, parallel to its neighbours.
+_Avoid_: Slant
+
+**Jig**:
+The L-shaped stop on the laminator's feed table that every sheet is pushed against, so it feeds square to the rollers.
+_Avoid_: Corner guide, corner fence
+
+**Jaw**:
+A small hook that a screw draws up under the feed table's front edge, holding the jig in place.
+_Avoid_: Edge clip
 
 ### Checking and printing
 

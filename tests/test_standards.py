@@ -7,7 +7,7 @@ import pytest
 
 ROOT = Path(__file__).parent.parent
 # Every module that builds geometry; the pipeline modules carry no dimensions.
-NOT_GEOMETRY = {"__init__.py", "checks.py", "export.py", "cli.py", "nudge.py", "parts.py"}
+NOT_GEOMETRY = {"__init__.py", "checks.py", "export.py", "cli.py", "nudge.py", "parts.py", "render.py"}
 PARTS = sorted(ROOT.glob("parts/*/model.py")) + sorted(
     p for p in ROOT.glob("src/printlab/*.py") if p.name not in NOT_GEOMETRY
 )
