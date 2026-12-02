@@ -12,7 +12,6 @@ screw axis at x = 0, and the lip's top face at z = 0, against the feed table's u
 
 import math
 from dataclasses import dataclass
-from types import SimpleNamespace
 
 from build123d import Part, Plane, Polygon, Pos, Rot, extrude
 
@@ -38,24 +37,35 @@ class Params:
     roof_angle: float = 45.0  # degrees; the screw hole's pointed roof, printed on its side
 
 
-def leg_rise(p: Params, j) -> float:
+def leg_rise(p: Params, jig_params) -> float:
     """How far the front leg stands above the lip's top face."""
-    return j.edge_min - p.top_gap
+    return jig_params.edge_min - p.top_gap
 
 
-def nut_pocket_flats(j) -> float:
-    return j.nut_flats + j.hole_clearance
+def nut_pocket_flats(jig_params) -> float:
+    return jig_params.nut_flats + jig_params.hole_clearance
 
 
-def nut_pocket_depth(j) -> float:
-    return j.nut_height + j.hole_clearance
+def nut_pocket_depth(jig_params) -> float:
+    return jig_params.nut_height + jig_params.hole_clearance
 
 
-def _fitted(p: Params, j) -> Part:
+def jaw_bottom(p: Params, jig_params) -> float:
+    """The Jaw's bottom, where the nut pocket opens, below the lip's top face (negative)."""
+    return leg_rise(p, jig_params) - p.shoulder - nut_pocket_depth(jig_params)
+
+
+def shortest_screw(p: Params, jig_params) -> float:
+    """The shortest screw that runs from the arm's top through the whole nut, with the Jaw
+    closed on the thickest edge, `edge_max`."""
+    return jig_params.arm_height + jig_params.edge_max - jaw_bottom(p, jig_params)
+
+
+def _fitted(p: Params, jig_params) -> Part:
     """The Jaw in its own frame (see the module docstring)."""
-    rise = leg_rise(p, j)
-    bottom = rise - p.shoulder - nut_pocket_depth(j)
-    front = -j.screw_ahead - nut_pocket_flats(j) / 2 - p.front_wall
+    rise = leg_rise(p, jig_params)
+    bottom = jaw_bottom(p, jig_params)
+    front = -jig_params.screw_ahead - nut_pocket_flats(jig_params) / 2 - p.front_wall
     back = -p.leg_gap
     profile = Polygon(
         (front, bottom),
@@ -71,33 +81,41 @@ def _fitted(p: Params, j) -> Part:
     jaw = extrude(Plane.YZ * profile, amount=p.width / 2, both=True)
 
     # Screw hole and nut pocket both point their corners along x: up, once printed on its side.
-    axis = Pos(0, -j.screw_ahead, bottom - CUT_OVERRUN)
-    hole = teardrop(SimpleNamespace(pin_roof_angle=p.roof_angle), jig.screw_hole_d(j) / 2)
+    axis = Pos(0, -jig_params.screw_ahead, bottom - CUT_OVERRUN)
+    hole = teardrop(p.roof_angle, jig.screw_hole_d(jig_params) / 2)
     jaw -= axis * extrude(Rot(0, 0, -90) * hole, amount=rise - bottom + 2 * CUT_OVERRUN)
-    jaw -= axis * extrude(nut_pocket(j), amount=nut_pocket_depth(j) + CUT_OVERRUN)
+    jaw -= axis * extrude(nut_pocket(jig_params), amount=nut_pocket_depth(jig_params) + CUT_OVERRUN)
     return jaw
 
 
-def nut_pocket(j) -> Polygon:
+def nut_pocket(jig_params) -> Polygon:
     """The hex pocket's outline, flats facing ±x, with a 45° roof on the +x flat so it prints
     on its side without supports."""
-    r = nut_pocket_flats(j) / 2
+    r = nut_pocket_flats(jig_params) / 2
     h = r * math.tan(math.pi / HEX_SIDES)  # half a flat
     return Polygon(
         (r, -h), (r + h, 0), (r, h), (0, 2 * h), (-r, h), (-r, -h), (0, -2 * h), align=None
     )
 
 
-def on_jig(p: Params, j, edge: float, x: float) -> Part:
+def on_jig(p: Params, jig_params, edge: float, x: float) -> Part:
     """The Jaw as fitted on the jig's screw at `x`, closed on a feed table edge `edge` mm thick."""
-    return Pos(x, 0, -edge) * _fitted(p, j)
+    return Pos(x, 0, -edge) * _fitted(p, jig_params)
 
 
-JIG = jig.Params()
+JIG_PARAMS = jig.Params()
 
 
-def build(p: Params = Params(), j=JIG) -> Part:
-    """The Jaw on its side as printed: the screw axis along y, the lip toward +x."""
-    part = Rot(0, -90, 0) * _fitted(p, j)
+def build(p: Params = Params(), jig_params=JIG_PARAMS) -> Part:
+    """The Jaw on its side as printed: the screw axis along y, the lip toward +x.
+
+    Refuses a jig whose screw is too short to reach through the whole nut at `edge_max`."""
+    needed = shortest_screw(p, jig_params)
+    if jig_params.screw_length < needed:
+        raise ValueError(
+            f"a {jig_params.screw_length:g} mm screw is too short: an edge of"
+            f" {jig_params.edge_max:g} mm needs {needed:.1f} mm"
+        )
+    part = Rot(0, -90, 0) * _fitted(p, jig_params)
     lowest = part.bounding_box().min
     return Pos(-lowest.X, -lowest.Y, -lowest.Z) * part

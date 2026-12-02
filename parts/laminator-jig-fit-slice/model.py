@@ -20,8 +20,8 @@ class Params:
     length: float = 20.0  # mm along the arm; spec #36
 
 
-JIG = jig.Params()
+JIG_PARAMS = jig.Params()
 
 
-def build(p: Params = Params(), j=JIG) -> Part:
-    return Pos(-j.screw_x[0], 0, 0) * jig.front_arm_section(j, p.length)
+def build(p: Params = Params(), jig_params=JIG_PARAMS) -> Part:
+    return Pos(-jig_params.screw_x[0], 0, 0) * jig.front_arm_section(jig_params, p.length)

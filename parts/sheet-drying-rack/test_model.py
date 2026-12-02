@@ -1,10 +1,11 @@
 import math
-from dataclasses import replace
+from functools import cache
 
 import pytest
 from build123d import Align, Box, Pos, Rot
 
-from printlab.checks import check_part, check_prints_without_supports
+from printlab import nudge
+from printlab.checks import FIT_TOLERANCE, check_fit, check_part, check_prints_without_supports
 from printlab.parts import load_part
 
 model = load_part("sheet-drying-rack")
@@ -14,18 +15,17 @@ CORNER = (Align.MAX, Align.CENTER, Align.MIN)  # local origin at the sheet's bac
 
 LEAN = 12.0  # spec #36: slots lean 12° from vertical
 FLOOR = 5.0  # spec #36: slot floor 5 mm above the table
+SLOT_DEPTH = 25.0  # spec #36: slots 25 mm deep
 SHEET_T = 0.3  # spec #36: sheet slab 0.3 mm thick
 SHEET_H = 216.0  # spec #36: Letter sheet standing on its long edge, 216 mm tall
 SHEET_L = 279.4  # Letter's long edge, across the comb
 DROP = 0.05  # mm a probe sheet hangs above the floor or off a wall
-
-
-def _shared(a, b) -> float:
-    return sum(s.volume for s in (a & b).solids())
+BOTTOM_EDGE = 1.0  # mm of the print face above its bottom edge that may touch the floor
+FACE = 0.01  # mm, a probe slab standing for the print face
 
 
 def _slots_at(z: float) -> list[tuple[float, float]]:
-    """(min x, max x) of each opening a line along the comb at height z crosses."""
+    """(rear wall x, front wall x) of each opening a line along the comb at height z crosses."""
     line = Pos(box.center().X, 0, z) * Box(box.size.X + 20, 0.05, 0.05)
     teeth = sorted((comb & line).solids(), key=lambda s: s.bounding_box().min.X)
     return [
@@ -36,18 +36,69 @@ def _slots_at(z: float) -> list[tuple[float, float]]:
 LOW, HIGH = FLOOR + 3, FLOOR + 15  # two heights inside every slot, under the mouth
 
 
-def _back_wall_x(slot: int, z: float) -> float:
-    """x of the slot's front wall (the one the sheet's back rests on) at height z."""
-    low, high = _slots_at(LOW)[slot][1], _slots_at(HIGH)[slot][1]
+def _wall_x(slot: int, side: int, z: float) -> float:
+    """x of the slot's rear (side 0) or front (side 1) wall at height z, from two measured heights."""
+    low, high = _slots_at(LOW)[slot][side], _slots_at(HIGH)[slot][side]
     return low + (high - low) * (z - LOW) / (HIGH - LOW)
 
 
-def _sheet(slot: int, off_wall: float, thickness: float = SHEET_T):
-    """A sheet leaned at the slot angle, its back off_wall mm (across) from the front wall,
-    its lowest edge DROP above the floor."""
-    slab = Rot(0, LEAN, 0) * Box(thickness, SHEET_L, SHEET_H, align=CORNER)
+def _slab(lean: float, thickness: float, height: float = SHEET_H):
+    """A sheet-wide slab leaned `lean`° toward +x, its back's bottom edge at the origin."""
+    return Rot(0, lean, 0) * Box(thickness, SHEET_L, height, align=CORNER)
+
+
+def _sheet_at_slot_angle(slot: int):
+    """A sheet leaned at the slot angle, centred across the slot, its lowest edge DROP above the floor."""
+    off_front = (4.0 - SHEET_T) / 2  # spec #36: 4 mm slot; the sheet centred in it
     z = FLOOR + DROP
-    return Pos(_back_wall_x(slot, z) - off_wall / math.cos(math.radians(LEAN)), 0, z) * slab
+    x = _wall_x(slot, 1, z) - off_front / math.cos(math.radians(LEAN))
+    return Pos(x, 0, z) * _slab(LEAN, SHEET_T)
+
+
+def _foot_of_rest(slot: int, lean: float) -> tuple[float, float]:
+    """Where the sheet's back stands, leaned `lean`°: its bottom edge DROP above the floor and
+    pushed back until its print face is DROP off the rear wall, as gravity slides it."""
+    t = math.radians(lean)
+    z = FLOOR + DROP
+    print_face_foot = z + SHEET_T * math.sin(t)  # the print face's bottom edge rides higher
+    return _wall_x(slot, 0, print_face_foot) + DROP + SHEET_T * math.cos(t), z
+
+
+def _leaned_sheet(slot: int, lean: float, thickness: float = SHEET_T, rise: float = 0.0):
+    """The sheet's back standing at `_foot_of_rest`, leaned `lean`°; a slab `thickness` thick
+    behind its back, starting `rise` mm up the sheet."""
+    x, z = _foot_of_rest(slot, lean)
+    t = math.radians(lean)
+    lift = Pos(rise * math.sin(t), 0, rise * math.cos(t))
+    return lift * Pos(x, 0, z) * _slab(lean, thickness, SHEET_H - rise)
+
+
+@cache
+def _resting_lean(slot: int) -> float:
+    """The lean at which a sheet, its bottom pushed back against the rear wall, falls onto the
+    slot's front wall: the least lean at which it touches the comb, to 0.001°."""
+    clear, touching = LEAN, 45.0
+    assert comb.distance_to(_leaned_sheet(slot, clear)) > FIT_TOLERANCE
+    assert comb.distance_to(_leaned_sheet(slot, touching)) <= FIT_TOLERANCE
+    while touching - clear > 1e-3:
+        lean = (clear + touching) / 2
+        if comb.distance_to(_leaned_sheet(slot, lean)) > FIT_TOLERANCE:
+            clear = lean
+        else:
+            touching = lean
+    return touching
+
+
+def _resting_sheet(slot: int):
+    return _leaned_sheet(slot, _resting_lean(slot))
+
+
+def _print_face(slot: int):
+    """The resting sheet's print face, above its bottom edge, as a FACE-thick slab."""
+    lean = _resting_lean(slot)
+    t = math.radians(lean)
+    back_to_face = Pos(-(SHEET_T - FACE) * math.cos(t), 0, (SHEET_T - FACE) * math.sin(t))
+    return back_to_face * _leaned_sheet(slot, lean, FACE, rise=BOTTOM_EDGE)
 
 
 def test_passes_part_checks():
@@ -70,22 +121,31 @@ def test_slots_lean_toward_the_front_end():
 
 @pytest.mark.parametrize("slot", range(10))
 def test_sheet_drops_to_the_floor_without_touching_the_comb(slot):
-    gap = (4.0 - SHEET_T) / 2  # spec #36: 4 mm slot; the sheet centred in it
-    assert _shared(comb, _sheet(slot, gap)) < 1e-6
-    lower = Pos(0, 0, -2 * DROP) * _sheet(slot, gap)
-    assert _shared(comb, lower) > 0  # it reaches the floor: lower and it hits
-
-
-def test_neighbouring_sheets_stay_at_least_10_mm_apart():
-    for slot in range(9):
-        assert _sheet(slot, DROP).distance_to(_sheet(slot + 1, DROP)) >= 10.0  # spec #36
+    # spec #36: a sheet leaned at the slot's angle drops to the floor: DROP above it, it
+    # touches nothing; lowered past it, it hits.
+    report = check_fit(comb, _sheet_at_slot_angle(slot), clearance=DROP)
+    assert report.ok, report.problems
 
 
 @pytest.mark.parametrize("slot", range(10))
-def test_sheet_resting_on_its_back_clears_the_opposite_wall(slot):
-    assert _shared(comb, _sheet(slot, DROP)) < 1e-6
-    # The print face side stays at least 1 mm off the comb.
-    assert _shared(comb, _sheet(slot, DROP, SHEET_T + 1.0)) < 1e-6
+def test_resting_sheet_leans_on_the_slot_mouth(slot):
+    # A 0.3 mm sheet in a 4 mm slot falls past the slot's 12° until its back meets the front
+    # wall's mouth edge, near the comb's top.
+    assert _resting_lean(slot) > LEAN + 1
+    _, on_comb, _ = comb.distance_to_with_closest_points(_resting_sheet(slot))
+    assert on_comb.Z > FLOOR + SLOT_DEPTH - 2
+
+
+def test_neighbouring_resting_sheets_stay_at_least_10_mm_apart():
+    # spec #36: neighbours at least 10 mm apart over their full height
+    for slot in range(9):
+        assert _resting_sheet(slot).distance_to(_resting_sheet(slot + 1)) >= 10.0
+
+
+@pytest.mark.parametrize("slot", range(10))
+def test_resting_sheets_print_face_touches_the_comb_only_at_its_bottom_edge(slot):
+    # spec #36 story 3: every sheet rests only on its back; its print face touches nothing
+    assert comb.distance_to(_print_face(slot)) > FIT_TOLERANCE
 
 
 def test_each_slot_mouth_is_wider_than_the_slot():
@@ -132,10 +192,8 @@ def test_prints_without_supports():
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("factor", [0.9, 1.1])
-@pytest.mark.parametrize("field", [f for f in model.Params.__dataclass_fields__])
+@pytest.mark.parametrize("factor", nudge.FACTORS)
+@pytest.mark.parametrize("field", nudge.numeric_fields(model.Params))
 def test_survives_plus_minus_ten_percent(field, factor):
-    params = model.Params()
-    value = getattr(params, field)
-    nudged = replace(params, **{field: type(value)(value * factor)})
-    assert check_part(model.build(nudged)).ok
+    report = check_part(model.build(nudge.nudged(model.Params(), field, factor)))
+    assert report.ok, report.problems

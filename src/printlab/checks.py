@@ -4,7 +4,12 @@ import math
 from dataclasses import dataclass, field
 
 from build123d import GeomType, Part, Pos
+from OCP.BRep import BRep_Tool
 from OCP.BRepAdaptor import BRepAdaptor_Surface
+from OCP.BRepGProp import BRepGProp_Face
+from OCP.BRepMesh import BRepMesh_IncrementalMesh
+from OCP.gp import gp_Pnt, gp_Vec
+from OCP.TopLoc import TopLoc_Location
 
 # Bambu Lab X1C build volume in mm (X, Y, Z). Bambu Studio caps Z at about 250.
 X1C_BUILD_VOLUME = (256.0, 256.0, 250.0)
@@ -19,6 +24,14 @@ RATTLE_DELTA = 0.05
 # A face overhangs past 45° when its downward normal's Z is below -cos 45°; a face at
 # exactly 45° prints, so allow for float noise.
 MAX_OVERHANG_COS = math.cos(math.radians(45)) + 1e-6
+
+# How far above the bed, in mm, a face still counts as sitting on it: float noise only.
+BED_TOLERANCE = 1e-6
+
+# The mesh the overhang check reads curved faces at: at most 0.05 mm off the surface and
+# 0.1 rad (about 6°) between nodes, fine enough to find where a slope passes 45°.
+OVERHANG_MESH_DEFLECTION = 0.05
+OVERHANG_MESH_ANGLE = 0.1
 
 # Two bodies that move against each other, by name: fitted at the part's gap, or at their own
 # clearance as a third element, where None checks only that they don't overlap.
@@ -86,13 +99,41 @@ def check_fit(a: Part, b: Part, clearance: float) -> Report:
 
 def check_prints_without_supports(part: Part) -> Report:
     """Check the part in its print orientation: every downward face steeper than a 45°
-    overhang sits on the bed. Names each offender by its height above the bed."""
+    overhang sits on the bed. Names each offending face by the height above the bed where its
+    overhang starts.
+
+    A curved face (a horizontal hole's roof, a rod on its side) turns through many slopes, so
+    each face is read at every node of its mesh, not at one point."""
     report = Report()
     bed = part.bounding_box().min.Z
+    BRepMesh_IncrementalMesh(part.wrapped, OVERHANG_MESH_DEFLECTION, False, OVERHANG_MESH_ANGLE)
     for face in part.faces():
-        if face.normal_at().Z < -MAX_OVERHANG_COS and face.bounding_box().max.Z - bed > 1e-6:
-            report.problems.append(f"overhang at z={face.center().Z - bed:.2f}")
+        heights = [
+            z - bed
+            for z, normal_z in _surface_samples(face)
+            if normal_z < -MAX_OVERHANG_COS and z - bed > BED_TOLERANCE
+        ]
+        if heights:
+            report.problems.append(f"overhang at z={min(heights):.2f}")
     return report
+
+
+def _surface_samples(face) -> list[tuple[float, float]]:
+    """(height, normal's Z) at each node of the face's mesh, the normal pointing out of the
+    material."""
+    location = TopLoc_Location()
+    mesh = BRep_Tool.Triangulation_s(face.wrapped, location)
+    if mesh is None or not mesh.HasUVNodes():
+        return [(face.center().Z, face.normal_at().Z)]
+    surface = BRepGProp_Face(face.wrapped)
+    samples = []
+    for i in range(1, mesh.NbNodes() + 1):
+        uv = mesh.UVNode(i)
+        point, normal = gp_Pnt(), gp_Vec()
+        surface.Normal(uv.X(), uv.Y(), point, normal)
+        if normal.Magnitude() > 0:  # a degenerate point (a cone's tip) has no normal
+            samples.append((point.Z(), normal.Z() / normal.Magnitude()))
+    return samples
 
 
 def hole_diameters(part: Part, decimals: int = 3) -> list[float]:

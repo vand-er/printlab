@@ -2,7 +2,7 @@ import math
 from pathlib import Path
 
 import pytest
-from build123d import Align, Axis, Box, Cylinder, Pos, chamfer, import_brep
+from build123d import Align, Axis, Box, Cylinder, Pos, Rot, chamfer, extrude, import_brep
 
 from printlab.checks import (
     X1C_BUILD_VOLUME,
@@ -141,6 +141,42 @@ def test_bridge_fails_and_names_its_height():
     report = check_prints_without_supports(tee)
     assert not report.ok
     assert report.problems == ["overhang at z=20.00", "overhang at z=20.00"]
+
+
+def test_horizontal_round_hole_fails_and_names_its_roof():
+    # A 6 mm hole through a 20 mm block, its axis 10 mm up: its roof overhangs from
+    # 10 + 3·cos 45° = 12.12 mm (where its slope passes 45°) up to 13 mm.
+    block = Box(20, 20, 20, align=BOTTOM) - Pos(0, 0, 10) * Rot(90, 0, 0) * Cylinder(3, 20)
+    report = check_prints_without_supports(block)
+    assert len(report.problems) == 1
+    assert 12.1 <= _height(report.problems[0]) <= 13.0
+
+
+def test_cylinder_lying_on_its_side_fails():
+    # A 10 mm rod lying along X: its underside from the bed line up to 5 - 5·cos 45° = 1.46 mm
+    # faces down steeper than 45°.
+    rod = Pos(0, 0, 5) * Rot(0, 90, 0) * Cylinder(5, 30)
+    report = check_prints_without_supports(rod)
+    assert len(report.problems) == 1
+    assert 0 < _height(report.problems[0]) <= 1.47
+
+
+def _height(problem: str) -> float:
+    """The height an overhang problem names: 'overhang at z=12.34' -> 12.34."""
+    prefix = "overhang at z="
+    assert problem.startswith(prefix), problem
+    return float(problem.removeprefix(prefix))
+
+
+def test_upright_cylinder_and_teardrop_hole_print_without_supports():
+    # A standing cylinder overhangs nowhere; a hole roofed at 45° neither.
+    from printlab.pinhole import teardrop
+
+    hole = Rot(90, 0, 0) * extrude(teardrop(45.0, 3), 20, both=True)
+    block = Box(20, 20, 20, align=BOTTOM) - Pos(0, 0, 10) * hole
+    for part in (Cylinder(5, 30, align=BOTTOM), block):
+        report = check_prints_without_supports(part)
+        assert report.ok, report.problems
 
 
 def test_loose_pin_in_bore_fails_rattle():

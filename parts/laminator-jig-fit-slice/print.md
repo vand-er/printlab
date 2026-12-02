@@ -1,6 +1,6 @@
 # Laminator jig Fit slice and one Jaw: how to print and try them
 
-Print these on 1 December, before the whole jig, to check the Jaw on the real feed table edge.
+Print these before the whole jig, to check the Jaw on the real feed table edge.
 
 ## Print
 

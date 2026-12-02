@@ -1,8 +1,9 @@
 """Sheet drying rack: one comb, printed twice.
 
 A wall standing on a wide foot, with a row of slots that all lean toward the comb's front
-end (+x). Each sheet stands in a slot on its long edge, across both combs, resting on its back
-on the slot's front wall, so its wet print face touches nothing. An arrow embossed on the foot
+end (+x). Each sheet stands in a slot on its long edge, across both combs; it falls forward
+until its back rests on the mouth edge of the slot's front wall, about 20° from vertical, so
+its wet print face touches nothing. An arrow embossed on the foot
 points the way the slots lean, so both combs are set facing the same way. Prints standing on
 its foot, slots up. PETG.
 """
@@ -25,11 +26,11 @@ class Params:
     end_wall: float = 5.0  # mm, thinnest end tooth; sets the comb's length, about 155 mm
     wall_thickness: float = 8.0  # mm, across the comb; stiff enough for sheets of paper
     foot_width: float = 40.0  # mm, across the comb, so a full rack can't tip sideways
-    foot_thickness: float = 3.0  # mm
-    arrow_length: float = 40.0  # mm
-    arrow_shaft_width: float = 3.0  # mm
-    arrow_head_width: float = 10.0  # mm
-    arrow_head_length: float = 12.0  # mm
+    foot_thickness: float = 3.0  # mm, 15 layers: stiff enough not to curl off the table
+    arrow_length: float = 40.0  # mm, about a quarter of the comb: seen at a glance
+    arrow_shaft_width: float = 3.0  # mm, several extrusion widths, so it prints solid
+    arrow_head_width: float = 10.0  # mm, well over the shaft, so the head reads as a point
+    arrow_head_length: float = 12.0  # mm, about the head's width: a plain arrowhead
     arrow_height: float = 0.6  # mm embossed above the foot, three layers
 
 

@@ -8,9 +8,9 @@ Print the Fit slice first (`parts/laminator-jig-fit-slice/print.md`) and fix any
 - **Preset:** system process `0.20mm Standard @BBL X1C`. No supports.
 - **Filament:** OVERTURE High Speed PETG.
 - **Plate:** Textured PEI.
-- **Orientation:** as exported. Jig lying flat, the face that rests on the feed table down; it takes 216 x 224 mm of the bed. Jaws on their side, hook profile flat on the bed, screw hole and nut pocket running sideways with their pointed roofs up. Don't rotate any of them.
+- **Orientation:** as exported. Jig lying flat, the face that rests on the feed table down; it takes 216 x 224 mm of the bed, its pockets open upward. Jaws on their side, hook profile flat on the bed, screw hole and nut pocket running sideways with their pointed roofs up. Don't rotate any of them.
 - **Print dialog:** flow calibration on; timelapse off.
-- **Expected:** about 68 g PETG (63.5 g jig, 2 x 2.4 g Jaws, solid; less at the preset's infill); about 2 h 30 min (estimated; Bambu Studio's figure is the real one).
+- **Expected:** about 38 g PETG (33.2 g jig, pocketed from the top; 2 x 2.4 g Jaws; solid, less at the preset's infill); about 1 h 40 min (estimated; Bambu Studio's figure is the real one).
 - **Hardware:** **2** M5 socket head cap screws, **M5 x 20**, and **2** M5 hex nuts, from the kit. 20 mm runs through the whole nut at a 6 mm edge.
 
 ```slice

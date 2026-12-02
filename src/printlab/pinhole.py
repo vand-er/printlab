@@ -10,9 +10,16 @@ FUSE = 0.01  # mm two solids overlap so they fuse into one, or a cut starts outs
 THROUGH = 1.0  # mm a through cut runs past each face it opens, so it leaves no skin
 
 
+def roof_angle(p) -> float:
+    """A roofed hole's roof angle in degrees: `p` is the angle itself, or Params with a
+    `pin_roof_angle`."""
+    return p if isinstance(p, (int, float)) else p.pin_roof_angle
+
+
 def teardrop(p, r: float) -> Face:
-    """A circle of radius r in the XY plane, centred on the origin, with a pointed roof on +Y."""
-    roof = p.pin_roof_angle
+    """A circle of radius r in the XY plane, centred on the origin, with a pointed roof on +Y.
+    `p` is the roof angle in degrees, or Params with a `pin_roof_angle`."""
+    roof = roof_angle(p)
     a = math.radians(roof)
     left, right = (-r * math.sin(a), r * math.cos(a)), (r * math.sin(a), r * math.cos(a))
     apex = (0, roof_height(p, r))
@@ -22,7 +29,7 @@ def teardrop(p, r: float) -> Face:
 
 def roof_height(p, r: float) -> float:
     """How far a roofed hole's apex stands above its centre."""
-    return r / math.cos(math.radians(p.pin_roof_angle))
+    return r / math.cos(math.radians(roof_angle(p)))
 
 
 def lead_in(p, r: float, roofed: bool = False, drop: float = 0.0) -> Part:
