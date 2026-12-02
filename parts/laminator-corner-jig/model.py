@@ -1,0 +1,60 @@
+"""Laminator corner jig: a flat L on the laminator's front feed table that squares each sheet.
+
+Jig frame: z = 0 is the feed table's top face, y = 0 its front edge with the table on +y,
+and x runs along the front arm from its left end. The front arm reaches past the front edge
+to carry the screws; each screw runs down in front of the edge into a nut held in a Jaw
+(`laminator-jig-jaw`), which draws up under the edge. Prints lying flat, the face that rests
+on the feed table down.
+
+So far only the front arm is built; the side arm comes with the full L.
+"""
+
+from dataclasses import dataclass
+
+from build123d import Align, Box, Cylinder, Part, Pos
+
+
+@dataclass(frozen=True)
+class Params:
+    arm_length: float = 200.0  # mm, each arm; spec #36: about 200 mm, along most of a Letter edge
+    arm_width: float = 24.0  # mm, front arm's front face to the face the sheet sits against
+    arm_height: float = 6.0  # mm, arm thickness lying on the feed table
+    arm_overhang: float = 12.0  # mm the front arm reaches past the feed table edge, over the screws
+    screw_x: tuple[float, ...] = (40.0, 160.0)  # mm along the front arm; spaced to stop the jig turning
+    screw_ahead: float = 6.0  # mm, screw axis in front of the feed table's front edge
+    edge_min: float = 1.0  # mm, thinnest feed table edge the Jaws close on; spec #36
+    edge_max: float = 6.0  # mm, thickest; spec #36
+    screw_d: float = 5.0  # mm, M5 socket head cap screw (ISO 4762); spec #36
+    screw_free_fit: float = 0.5  # mm over screw_d: ISO 273 medium free fit, 5.5 mm for M5
+    screw_head_d: float = 8.5  # mm, ISO 4762 M5 head diameter
+    screw_length: float = 20.0  # mm, from the kit's 6-35 mm range: through the nut at edge_max
+    nut_flats: float = 8.0  # mm across flats, ISO 4032 M5 hex nut
+    nut_height: float = 4.7  # mm, ISO 4032 M5 (DIN 934 nuts are 4.0, and fit too)
+    hole_clearance: float = 0.2  # mm on the diameter; CLAUDE.md until hole-gauge is measured
+
+
+def screw_hole_d(p: Params) -> float:
+    """The screw holes' diameter: free fit plus the repo's hole clearance."""
+    return p.screw_d + p.screw_free_fit + p.hole_clearance
+
+
+def front_arm(p: Params = Params()) -> Part:
+    """The front arm with its screw holes, in the jig frame."""
+    arm = Pos(0, -p.arm_overhang, 0) * Box(
+        p.arm_length, p.arm_width, p.arm_height, align=(Align.MIN, Align.MIN, Align.MIN)
+    )
+    for x in p.screw_x:
+        arm -= Pos(x, -p.screw_ahead, 0) * Cylinder(
+            screw_hole_d(p) / 2, p.arm_height, align=(Align.CENTER, Align.CENTER, Align.MIN)
+        )
+    return arm
+
+
+def front_arm_section(p: Params, length: float) -> Part:
+    """`length` mm of the front arm centred on its first screw hole, in the jig frame."""
+    window = Pos(p.screw_x[0], 0, 0) * Box(length, 2 * p.arm_width, 2 * p.arm_height)
+    return front_arm(p) & window
+
+
+def build(p: Params = Params()) -> Part:
+    return front_arm(p)
