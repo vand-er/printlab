@@ -2,7 +2,7 @@ import math
 
 from build123d import Align, Cylinder, GeomType, Pos, Rot
 
-from printlab.checks import check_part
+from printlab.checks import check_part, check_prints_without_supports
 from printlab.parts import load_part
 
 model = load_part("crib-feet")
@@ -67,12 +67,8 @@ def test_sleeve_snaps_off_through_under_2_mm2():
 
 
 def test_prints_without_supports():
-    # Every face steeper than a 45 degree overhang must sit on the bed.
-    part = model.build()
-    bed = part.bounding_box().min.Z
-    for face in part.faces():
-        if face.normal_at().Z < -0.7071:
-            assert face.bounding_box().max.Z - bed < 1e-6, f"overhang at z={face.center().Z:.2f}"
+    report = check_prints_without_supports(model.build())
+    assert report.ok, report.problems
 
 
 def test_glue_face_covers_the_post_bottom():

@@ -1,8 +1,18 @@
+import math
 from pathlib import Path
 
-from build123d import Box, Cylinder, Pos, import_brep
+import pytest
+from build123d import Align, Axis, Box, Cylinder, Pos, Rot, chamfer, extrude, import_brep
 
-from printlab.checks import X1C_BUILD_VOLUME, check_fit, check_part, hole_diameters
+from printlab.checks import (
+    X1C_BUILD_VOLUME,
+    check_fit,
+    check_part,
+    check_prints_without_supports,
+    hole_diameters,
+)
+
+BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
 
 
 def plate_with_holes(*diameters):
@@ -104,6 +114,69 @@ def test_snug_fit_passes_where_the_boolean_misses_the_overlap():
     cap, link = (import_brep(str(fixtures / f"rattle-{n}.brep")) for n in ("cap-crank", "link"))
     report = check_fit(cap, link, clearance=0.3)
     assert report.ok, report.problems
+
+
+# check_prints_without_supports: a downward face steeper than 45 degrees must sit on the bed.
+
+
+def test_box_prints_without_supports():
+    report = check_prints_without_supports(Box(20, 20, 10))
+    assert report.ok, report.problems
+
+
+def test_box_with_30_degree_chamfer_underneath_prints_without_supports():
+    # A 30 degree overhang (from vertical) is within the 45 degree limit.
+    box = Box(20, 20, 10)
+    bottom = box.edges().group_by(Axis.Z)[0]
+    chamfered = chamfer(bottom, length=2, length2=2 * math.tan(math.radians(30)))
+    rise = max(f.bounding_box().max.Z for f in chamfered.faces() if f.normal_at().Z < 0)
+    assert rise - chamfered.bounding_box().min.Z == pytest.approx(2)  # 2 mm up, 1.15 mm in
+    report = check_prints_without_supports(chamfered)
+    assert report.ok, report.problems
+
+
+def test_bridge_fails_and_names_its_height():
+    # A 10 mm post under a 40 mm bar at 20 mm: the bar's underside overhangs at z=20.
+    tee = Box(10, 10, 20, align=BOTTOM) + Pos(0, 0, 20) * Box(40, 10, 5, align=BOTTOM)
+    report = check_prints_without_supports(tee)
+    assert not report.ok
+    assert report.problems == ["overhang at z=20.00", "overhang at z=20.00"]
+
+
+def test_horizontal_round_hole_fails_and_names_its_roof():
+    # A 6 mm hole through a 20 mm block, its axis 10 mm up: its roof overhangs from
+    # 10 + 3·cos 45° = 12.12 mm (where its slope passes 45°) up to 13 mm.
+    block = Box(20, 20, 20, align=BOTTOM) - Pos(0, 0, 10) * Rot(90, 0, 0) * Cylinder(3, 20)
+    report = check_prints_without_supports(block)
+    assert len(report.problems) == 1
+    assert 12.1 <= _height(report.problems[0]) <= 13.0
+
+
+def test_cylinder_lying_on_its_side_fails():
+    # A 10 mm rod lying along X: its underside from the bed line up to 5 - 5·cos 45° = 1.46 mm
+    # faces down steeper than 45°.
+    rod = Pos(0, 0, 5) * Rot(0, 90, 0) * Cylinder(5, 30)
+    report = check_prints_without_supports(rod)
+    assert len(report.problems) == 1
+    assert 0 < _height(report.problems[0]) <= 1.47
+
+
+def _height(problem: str) -> float:
+    """The height an overhang problem names: 'overhang at z=12.34' -> 12.34."""
+    prefix = "overhang at z="
+    assert problem.startswith(prefix), problem
+    return float(problem.removeprefix(prefix))
+
+
+def test_upright_cylinder_and_teardrop_hole_print_without_supports():
+    # A standing cylinder overhangs nowhere; a hole roofed at 45° neither.
+    from printlab.pinhole import teardrop
+
+    hole = Rot(90, 0, 0) * extrude(teardrop(45.0, 3), 20, both=True)
+    block = Box(20, 20, 20, align=BOTTOM) - Pos(0, 0, 10) * hole
+    for part in (Cylinder(5, 30, align=BOTTOM), block):
+        report = check_prints_without_supports(part)
+        assert report.ok, report.problems
 
 
 def test_loose_pin_in_bore_fails_rattle():
