@@ -6,7 +6,9 @@ to carry the screws; each screw runs down in front of the edge into a nut held i
 (`laminator-jig-jaw`), which draws up under the edge. Prints lying flat, the face that rests
 on the feed table down.
 
-So far only the front arm is built; the side arm comes with the full L.
+The side arm lies along the feed table's left edge (x = 0 at its outer face), away from the
+crank, at 90° to the rollers. The arms' inside faces are the working faces the sheet sits
+against.
 """
 
 from dataclasses import dataclass
@@ -18,6 +20,7 @@ from build123d import Align, Box, Cylinder, Part, Pos
 class Params:
     arm_length: float = 200.0  # mm, each arm; spec #36: about 200 mm, along most of a Letter edge
     arm_width: float = 24.0  # mm, front arm's front face to the face the sheet sits against
+    side_arm_width: float = 16.0  # mm, side arm's outer face to its working face; stiff, stays straight
     arm_height: float = 6.0  # mm, arm thickness lying on the feed table
     arm_overhang: float = 12.0  # mm the front arm reaches past the feed table edge, over the screws
     screw_x: tuple[float, ...] = (40.0, 160.0)  # mm along the front arm; spaced to stop the jig turning
@@ -39,9 +42,13 @@ def screw_hole_d(p: Params) -> float:
 
 
 def front_arm(p: Params = Params()) -> Part:
-    """The front arm with its screw holes, in the jig frame."""
+    """The front arm with its screw holes, in the jig frame. It runs under the side arm, so
+    its working face is a full `arm_length` past the side arm's."""
     arm = Pos(0, -p.arm_overhang, 0) * Box(
-        p.arm_length, p.arm_width, p.arm_height, align=(Align.MIN, Align.MIN, Align.MIN)
+        p.side_arm_width + p.arm_length,
+        p.arm_width,
+        p.arm_height,
+        align=(Align.MIN, Align.MIN, Align.MIN),
     )
     for x in p.screw_x:
         arm -= Pos(x, -p.screw_ahead, 0) * Cylinder(
@@ -56,5 +63,17 @@ def front_arm_section(p: Params, length: float) -> Part:
     return front_arm(p) & window
 
 
+def side_arm(p: Params = Params()) -> Part:
+    """The side arm, along the feed table's left edge at 90° to the front arm; its working face
+    (+x) runs `arm_length` back from the front arm's."""
+    return Pos(0, -p.arm_overhang, 0) * Box(
+        p.side_arm_width,
+        p.arm_width + p.arm_length,
+        p.arm_height,
+        align=(Align.MIN, Align.MIN, Align.MIN),
+    )
+
+
 def build(p: Params = Params()) -> Part:
-    return front_arm(p)
+    """The L, lying flat as printed: the face that rests on the feed table down."""
+    return front_arm(p) + side_arm(p)
