@@ -1,5 +1,6 @@
 """Deterministic geometry checks every part must pass before it is exported."""
 
+import math
 from dataclasses import dataclass, field
 
 from build123d import GeomType, Part, Pos
@@ -14,6 +15,10 @@ FIT_TOLERANCE = 1e-4
 
 # How far past its clearance a fit may be loose, in mm, before it rattles.
 RATTLE_DELTA = 0.05
+
+# A face overhangs past 45° when its downward normal's Z is below -cos 45°; a face at
+# exactly 45° prints, so allow for float noise.
+MAX_OVERHANG_COS = math.cos(math.radians(45)) + 1e-6
 
 # Two bodies that move against each other, by name: fitted at the part's gap, or at their own
 # clearance as a third element, where None checks only that they don't overlap.
@@ -76,6 +81,17 @@ def check_fit(a: Part, b: Part, clearance: float) -> Report:
             f" + {RATTLE_DELTA} mm"
         )
 
+    return report
+
+
+def check_prints_without_supports(part: Part) -> Report:
+    """Check the part in its print orientation: every downward face steeper than a 45°
+    overhang sits on the bed. Names each offender by its height above the bed."""
+    report = Report()
+    bed = part.bounding_box().min.Z
+    for face in part.faces():
+        if face.normal_at().Z < -MAX_OVERHANG_COS and face.bounding_box().max.Z - bed > 1e-6:
+            report.problems.append(f"overhang at z={face.center().Z - bed:.2f}")
     return report
 
 

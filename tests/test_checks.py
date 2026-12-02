@@ -1,8 +1,18 @@
+import math
 from pathlib import Path
 
-from build123d import Box, Cylinder, Pos, import_brep
+import pytest
+from build123d import Align, Axis, Box, Cylinder, Pos, chamfer, import_brep
 
-from printlab.checks import X1C_BUILD_VOLUME, check_fit, check_part, hole_diameters
+from printlab.checks import (
+    X1C_BUILD_VOLUME,
+    check_fit,
+    check_part,
+    check_prints_without_supports,
+    hole_diameters,
+)
+
+BOTTOM = (Align.CENTER, Align.CENTER, Align.MIN)
 
 
 def plate_with_holes(*diameters):
@@ -104,6 +114,33 @@ def test_snug_fit_passes_where_the_boolean_misses_the_overlap():
     cap, link = (import_brep(str(fixtures / f"rattle-{n}.brep")) for n in ("cap-crank", "link"))
     report = check_fit(cap, link, clearance=0.3)
     assert report.ok, report.problems
+
+
+# check_prints_without_supports: a downward face steeper than 45 degrees must sit on the bed.
+
+
+def test_box_prints_without_supports():
+    report = check_prints_without_supports(Box(20, 20, 10))
+    assert report.ok, report.problems
+
+
+def test_box_with_30_degree_chamfer_underneath_prints_without_supports():
+    # A 30 degree overhang (from vertical) is within the 45 degree limit.
+    box = Box(20, 20, 10)
+    bottom = box.edges().group_by(Axis.Z)[0]
+    chamfered = chamfer(bottom, length=2, length2=2 * math.tan(math.radians(30)))
+    rise = max(f.bounding_box().max.Z for f in chamfered.faces() if f.normal_at().Z < 0)
+    assert rise - chamfered.bounding_box().min.Z == pytest.approx(2)  # 2 mm up, 1.15 mm in
+    report = check_prints_without_supports(chamfered)
+    assert report.ok, report.problems
+
+
+def test_bridge_fails_and_names_its_height():
+    # A 10 mm post under a 40 mm bar at 20 mm: the bar's underside overhangs at z=20.
+    tee = Box(10, 10, 20, align=BOTTOM) + Pos(0, 0, 20) * Box(40, 10, 5, align=BOTTOM)
+    report = check_prints_without_supports(tee)
+    assert not report.ok
+    assert report.problems == ["overhang at z=20.00", "overhang at z=20.00"]
 
 
 def test_loose_pin_in_bore_fails_rattle():

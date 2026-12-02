@@ -18,7 +18,7 @@ parts/<name>/test_model.py  assertions for this part (TDD)
 parts/<name>/out/           exported STEP, STL, PNG; committed
 parts/<name>/print.md       how to print it
 presets/<name>.json          Bambu Studio process presets (ADR 0002)
-src/printlab/checks.py        check_part(): one valid solid that fits the X1C; check_fit(); hole_diameters()
+src/printlab/checks.py        check_part(): one valid solid that fits the X1C; check_fit(); check_prints_without_supports(); hole_diameters()
 src/printlab/export.py        export_part(): one Part or {name: Part} -> STEP, STL, GLB, coloured preview, grams
 src/printlab/collar.py        CollarParams, Pose; hinge, Latch, Battery and Cart collar builders
 src/printlab/strip.py         LabelParams, StripParams; sample strips: Cradle stubs in a row on a PETG strip, PLA labels
